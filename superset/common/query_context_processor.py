@@ -267,14 +267,15 @@ class QueryContextProcessor:
 
             result = None
             if self._query_context.result_format == ChartDataResultFormat.CSV:
-                result = csv.df_to_escaped_csv(
+                csv_result = csv.df_to_escaped_csv(
                     df, index=include_index, **current_app.config["CSV_EXPORT"]
                 )
                 # Encode using the configured CSV_EXPORT encoding (default utf-8)
                 # so dashboard chart exports honor the same encoding as SQL Lab.
-                result = result.encode(
-                    current_app.config["CSV_EXPORT"].get("encoding", "utf-8")
-                )
+                if csv_result is not None:
+                    result = csv_result.encode(
+                        current_app.config["CSV_EXPORT"].get("encoding", "utf-8")
+                    )
             elif self._query_context.result_format == ChartDataResultFormat.XLSX:
                 excel.apply_column_types(df, coltypes)
                 result = excel.df_to_excel(

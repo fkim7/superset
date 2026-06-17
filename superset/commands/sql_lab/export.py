@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 class SqlExportResult(TypedDict):
     query: Query
     count: int
-    data: list[Any]
+    data: list[Any] | bytes
 
 
 class SqlResultExportCommand(BaseCommand):
@@ -132,6 +132,8 @@ class SqlResultExportCommand(BaseCommand):
 
         # Manual encoding using the specified encoding (default to utf-8 if not set)
         csv_string = csv.df_to_escaped_csv(df, index=False, **app.config["CSV_EXPORT"])
+        if csv_string is None:
+            csv_string = ""
         csv_data = csv_string.encode(app.config["CSV_EXPORT"].get("encoding", "utf-8"))
 
         return {

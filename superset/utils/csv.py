@@ -14,10 +14,12 @@
 # KIND, either express or implied.  See the License for the
 # specific language governing permissions and limitations
 # under the License.
+from __future__ import annotations
+
 import logging
 import re
 import urllib.request
-from typing import Any, Optional, Union
+from typing import Any
 from urllib.error import URLError
 
 import pandas as pd
@@ -66,8 +68,8 @@ def escape_value(value: str) -> str:
     return value
 
 
-def df_to_escaped_csv(df: pd.DataFrame, **kwargs: Any) -> Any:
-    def escape_values(v: Any) -> Union[str, Any]:
+def df_to_escaped_csv(df: pd.DataFrame, **kwargs: Any) -> str | None:
+    def escape_values(v: object) -> str | object:
         return escape_value(v) if isinstance(v, str) else v
 
     # Escape csv headers
@@ -90,8 +92,8 @@ def df_to_escaped_csv(df: pd.DataFrame, **kwargs: Any) -> Any:
 
 
 def get_chart_csv_data(
-    chart_url: str, auth_cookies: Optional[dict[str, str]] = None
-) -> Optional[bytes]:
+    chart_url: str, auth_cookies: dict[str, str] | None = None
+) -> bytes | None:
     content = None
     if auth_cookies:
         opener = urllib.request.build_opener()
@@ -107,8 +109,8 @@ def get_chart_csv_data(
 
 
 def get_chart_dataframe(
-    chart_url: str, auth_cookies: Optional[dict[str, str]] = None
-) -> Optional[pd.DataFrame]:
+    chart_url: str, auth_cookies: dict[str, str] | None = None
+) -> pd.DataFrame | None:
     # Disable all the unnecessary-lambda violations in this function
     # pylint: disable=unnecessary-lambda
     content = get_chart_csv_data(chart_url, auth_cookies)
