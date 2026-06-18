@@ -721,6 +721,35 @@ class SupersetAppInitializer:  # pylint: disable=too-many-public-methods
         )
         sys.exit(1)
 
+    def check_examples_database(self) -> None:
+        """Warn operators about insecure default examples database configuration."""
+        examples_uri = self.config.get("SQLALCHEMY_EXAMPLES_URI") or ""
+        metadata_uri = self.config.get("SQLALCHEMY_DATABASE_URI") or ""
+
+        warnings: list[str] = []
+
+        if examples_uri.startswith("sqlite"):
+            warnings.append(
+                "SQLALCHEMY_EXAMPLES_URI is using a SQLite backend.\n"
+                "SQLite is on the Superset security blocklist because it can "
+                "expose the server filesystem to SQL Lab users.\n"
+                "For evaluation/demo deployments, configure SQLALCHEMY_EXAMPLES_URI "
+                "to use a network database (e.g. PostgreSQL or MySQL)."
+            )
+
+        if examples_uri and metadata_uri and examples_uri == metadata_uri:
+            warnings.append(
+                "SQLALCHEMY_EXAMPLES_URI points to the same database as "
+                "SQLALCHEMY_DATABASE_URI (the metadata store).\n"
+                "SQL Lab users with access to the examples database can read and "
+                "modify Superset metadata.\n"
+                "Set SQLALCHEMY_EXAMPLES_URI to a separate database to isolate "
+                "demo data from application metadata."
+            )
+
+        for warning in warnings:
+            self._log_config_warning(warning)
+
     def configure_session(self) -> None:
         if self.config["SESSION_SERVER_SIDE"]:
             Session(self.superset_app)
@@ -832,6 +861,7 @@ class SupersetAppInitializer:  # pylint: disable=too-many-public-methods
         self.configure_feature_flags()
         self.check_guest_token_secret()
         self.check_async_query_secret()
+        self.check_examples_database()
         self.configure_db_encrypt()
         self.setup_db()
 
